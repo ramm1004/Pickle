@@ -84,7 +84,7 @@ function LogoMangoes({ count, progress }: { count: number; progress: RefObject<n
     });
     mesh.current.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[mangoGeometry(14), mats.mango(), data.length]} frustumCulled={false} />;
+  return <instancedMesh ref={mesh} args={[mangoGeometry(14, "ripe"), mats.mango(), data.length]} frustumCulled={false} />;
 }
 
 /** Recursively grown, mirrored root filigree rendered as tapered tubes. */

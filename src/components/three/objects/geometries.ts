@@ -15,16 +15,28 @@ const memo = (key: string, make: () => THREE.BufferGeometry) => {
 
 const c = (hex: string) => new THREE.Color(hex);
 
-/** Anatomically-plausible mango: asymmetric shoulders, a curved beak and baked blush. */
-export const mangoGeometry = (segments = 36) =>
-  memo(`mango-${segments}`, () => {
+/**
+ * Mango palettes. `raw` is the firm green pickling mango (Rajapuri/Totapuri)
+ * used throughout the story; `ripe` is the golden fruit reserved for the
+ * brand logo in the finale.
+ */
+const MANGO_PALETTES = {
+  raw: { top: "#24480d", mid: "#3f7a1a", body: "#5f9a25", cheek: "#8fb83a" },
+  ripe: { top: "#5c8a22", mid: "#c9c23a", body: "#f2b41c", cheek: "#e0561b" },
+} as const;
+export type MangoVariant = keyof typeof MANGO_PALETTES;
+
+/** Anatomically-plausible mango: asymmetric shoulders, a curved beak and baked colouring. */
+export const mangoGeometry = (segments = 36, variant: MangoVariant = "raw") =>
+  memo(`mango-${segments}-${variant}`, () => {
     const g = new THREE.SphereGeometry(0.5, segments, Math.round(segments * 0.75));
     const pos = g.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
-    const top = c("#5c8a22");
-    const mid = c("#c9c23a");
-    const gold = c("#f2b41c");
-    const blush = c("#e0561b");
+    const pal = MANGO_PALETTES[variant];
+    const top = c(pal.top);
+    const mid = c(pal.mid);
+    const body = c(pal.body);
+    const cheek = c(pal.cheek);
     const tmp = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       let x = pos.getX(i);
@@ -38,11 +50,11 @@ export const mangoGeometry = (segments = 36) =>
       x += 0.09 * (1 - ny * ny) * (x > 0 ? 1 : 0.4);
       if (ny < -0.2) x -= 0.16 * Math.pow((-ny - 0.2) / 0.8, 2);
       pos.setXYZ(i, x, y, z);
-      // Colour: green stem end → gold body → red blush on the sun-facing cheek
+      // Colour: darker stem end → body tone → lighter sun-kissed cheek
       const t = (ny + 1) / 2;
-      tmp.copy(gold).lerp(mid, THREE.MathUtils.smoothstep(t, 0.45, 0.8)).lerp(top, THREE.MathUtils.smoothstep(t, 0.8, 1));
-      const blushAmt = THREE.MathUtils.smoothstep(x, 0.05, 0.45) * THREE.MathUtils.smoothstep(t, 0.15, 0.7) * 0.75;
-      tmp.lerp(blush, blushAmt);
+      tmp.copy(body).lerp(mid, THREE.MathUtils.smoothstep(t, 0.45, 0.8)).lerp(top, THREE.MathUtils.smoothstep(t, 0.8, 1));
+      const cheekAmt = THREE.MathUtils.smoothstep(x, 0.05, 0.45) * THREE.MathUtils.smoothstep(t, 0.15, 0.7) * 0.75;
+      tmp.lerp(cheek, cheekAmt);
       colors.set([tmp.r, tmp.g, tmp.b], i * 3);
     }
     g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
